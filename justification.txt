@@ -1,0 +1,32 @@
+My timings:
+
+/sequential | About 3509 ms because 800 + 1200 + 1500 adds up when waiting one by one. 
+
+TESTS: | 3514 ms | 3508 ms | 3519 ms |
+
+
+/parallel | About 1500 ms because all three start at once and finish when the slowest one finishes. 
+
+TESTS: | 1506 ms | 1511 ms | 1504 ms |
+
+------------------------------ 
+
+Before I fixed it, setting failChance to 1 on one extra panel broke the whole page. Even though the other two panels worked fine, the page crashed and showed an error. This happened because Promise.all stops right away when just one item breaks.
+
+------------------------------
+
+Decisions:
+
+1. At app.js in the /parallel route, I used Promise.all() because it starts all three functions at once and loads the page in about 1500 ms. I could have waited for each function one by one like in /sequential, and I didn't because adding all the wait times together took over 3500 ms.
+
+2. At app.js in the /sequential and /parallel routes, I used try/catch (and .catch()) only on getAnnouncements() and getLunchMenu() because it catches errors from extra panels and shows backup text instead of crashing. I could have put one big try/catch around the whole route, and I didn't because that would catch errors from the Bell Schedule instead of sending them to my error page.
+
+3. At dataService.js and app.js, I made the Bell Schedule my main panel and sent its errors to my error middleware (showing a 503 error page), while giving the Announcements and Lunch Menu backup text. I could have made the Lunch Menu my main panel, and I didn't because students need to know class times much more than what is for lunch.
+
+------------------------------
+
+Reflection:
+
+R1. Waiting for one call after another is best when the second call needs info from the first call before it can start. For example, in an API project, if I need to find a user's ID from their username first, and then use that ID to get their posts, I have to wait for the user lookup first.
+
+R2. In Part 3, step 2, Promise.all waits for a group of promises to finish, so when one promise failed, it threw an exception right away. Because nothing caught that exception inside that single task, Promise.all quit on the whole group and threw away the data from the two working promises.

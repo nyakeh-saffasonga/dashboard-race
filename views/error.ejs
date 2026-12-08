@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Error <%= statusCode %></title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; text-align: center; }
+    .box { max-width: 500px; margin: auto; padding: 2rem; border: 1px solid #ccc; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Error <%= statusCode %></h1>
+    <p><%= message %></p>
+    <a href="/parallel">Try Again</a>
+  </div>
+</body>
+</html>

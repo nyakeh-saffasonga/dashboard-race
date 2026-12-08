@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>School Dashboard - <%= routeName %></title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f4f9; }
+    .panels { display: flex; gap: 1rem; margin-top: 1rem; }
+    .card { background: white; padding: 1rem; border-radius: 8px; flex: 1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    nav a { margin-right: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Dashboard (<%= routeName %>)</h1>
+  <p><strong>Load Time:</strong> <%= loadTime %> ms</p>
+
+  <nav>
+    <a href="/sequential">Sequential</a>
+    <a href="/parallel">Parallel</a>
+  </nav>
+
+  <div class="panels">
+    <div class="card">
+      <h2>Bell Schedule</h2>
+      <ul>
+        <% bellSchedule.forEach(item => { %>
+          <li><%= item %></li>
+        <% }) %>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Announcements</h2>
+      <ul>
+        <% announcements.forEach(item => { %>
+          <li><%= item %></li>
+        <% }) %>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Lunch Menu</h2>
+      <ul>
+        <% lunchMenu.forEach(item => { %>
+          <li><%= item %></li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

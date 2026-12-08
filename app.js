@@ -1,63 +1,85 @@
-const path = require('path')
-const express = require('express')
-const app = express()
+const path = require("path");
+const express = require("express");
+const {
+  getBellSchedule,
+  getAnnouncements,
+  getLunchMenu,
+} = require("./dataService");
 
-app.use(express.urlencoded({ extended: true })) // added this to read the answers
-app.set('view engine', 'ejs') // view engine refers to the type of templating, you would change it based on the templating agent that you are using (pub, nunchucks, etc.)
-app.set('views', path.join(__dirname, 'views')) // sets the views folder as the navigation folder
-app.use(express.static(path.join(__dirname, 'public'))) // sets the public folder as the homefolder. this is why the css, logos and other basic documents will be stored and referenced from this location
+const app = express();
 
-app.get(('/'), (req, res) => {
-    res.render('index')
-})
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 
-app.get(('/sequential'), (req, res) => {
-    // res.render(`level${req.params.id}`)
+app.get("/", (req, res) => {
+  res.redirect("/parallel");
+});
 
-    const currentLevel = levelInfo.find(l => l.route === req.params.id)
+app.get("/sequential", async (req, res) => {
+  const start = performance.now();
 
-    if (!currentLevel) {
-        return res.status(404).render('404')
-    }
+  const bellSchedule = await getBellSchedule();
 
-    
-    res.render('level', currentLevel)
-})
+  let announcements;
+  try {
+    announcements = await getAnnouncements();
+  } catch (err) {
+    announcements = ["Announcements unavailable right now."];
+  }
 
-app.post('/parallel', (req, res) => {
-    // 1. Find the current level by its route string
-    const currentLevel = levelInfo.find(l => l.route === req.params.id)
+  let lunchMenu;
+  try {
+    lunchMenu = await getLunchMenu();
+  } catch (err) {
+    lunchMenu = ["Lunch menu unavailable right now."];
+  }
 
-    if (!currentLevel) {
-        return res.status(404).render('404')
-    }
+  const loadTime = Math.round(performance.now() - start);
 
-    // 2. Normalize both strings so casing and spaces match
-// tile levels send letters[], text levels send userAnswer
-let raw = req.body.letters ?? req.body.userAnswer ?? ''
-if (Array.isArray(raw)) raw = raw.join('')
+  res.render("dashboard", {
+    routeName: "Sequential",
+    loadTime,
+    bellSchedule,
+    announcements,
+    lunchMenu,
+  });
+});
 
-const submittedAnswer = String(raw).trim().toLowerCase()
-const correctAnswer = String(currentLevel.correctAnswer).trim().toLowerCase()
+app.get("/parallel", async (req, res) => {
+  const start = performance.now();
 
-    if (submittedAnswer === correctAnswer) {
-        if (currentLevel.level !== 6) {
-            // 3. Safely find the next level using currentLevel.level + 1
-            const nextLevel = levelInfo.find(l => l.level === currentLevel.level + 1)
-            return res.redirect(`/play/${nextLevel.route}`)
-        } else {
-            // 4. Use backticks so the actual route is inserted
-            return res.redirect(`/victory/p0lYm8ilqz`)
-        }
-    } else {
-        res.render('level', {...currentLevel, introText: "Try again!"})
-    }
-})
+  const [bellSchedule, announcements, lunchMenu] = await Promise.all([
+    getBellSchedule(),
+    getAnnouncements().catch(() => ["Announcements unavailable right now."]),
+    getLunchMenu().catch(() => ["Lunch menu unavailable right now."]),
+  ]);
 
-app.use((req, res) => { // catches everything else and throws a 404
-    res.status(404).render('404')
-})
+  const loadTime = Math.round(performance.now() - start);
 
-app.listen(5000, ()=>{
-    console.log(`Dashboard Race on http://localhost:5000`)
-})
+  res.render("dashboard", {
+    routeName: "Parallel",
+    loadTime,
+    bellSchedule,
+    announcements,
+    lunchMenu,
+  });
+});
+
+app.use((req, res) => {
+  res.status(404).render("error", {
+    statusCode: 404,
+    message: "Page not found.",
+  });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err.message);
+  res.status(503).render("error", {
+    statusCode: 503,
+    message: "The Bell Schedule is down, so the dashboard cannot load right now.",
+  });
+});
+
+app.listen(3000, () => {
+  console.log("Server running on http://localhost:3000");
+});
